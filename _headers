@@ -1,0 +1,12 @@
+# Cabeceras de seguridad para Cloudflare Pages (se aplican a todo el sitio).
+/*
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: DENY
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=()
+  Strict-Transport-Security: max-age=31536000; includeSubDomains
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https://cxbxbazwrngarmnxmbdz.supabase.co wss://cxbxbazwrngarmnxmbdz.supabase.co; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'
+
+# Las respuestas de la API no se guardan en caché.
+/api/*
+  Cache-Control: no-store

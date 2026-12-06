@@ -1,9 +1,11 @@
 import { CONFIG } from './config.js';
+import { esc, safeUrl, num } from './seguridad.js';
 
 // ============================================================
 // CARRITO DE COMPRAS - ALMACÉN DON DIEGO
 // Descuentos aplicados desde panel de admin
-// BOT DE TELEGRAM: token y chat ID se leen desde config.js
+// AVISO DE VENTA: se envía a /api/notificar-venta (Cloudflare Pages Function).
+// El token del bot de Telegram vive SOLO en el servidor, nunca en el navegador.
 // ============================================================
 
 const STORAGE_KEY = "almacen_don_diego_carrito_v1";
@@ -71,16 +73,16 @@ function mostrarCarritoConSeleccion() {
 
         lista.innerHTML += `
             <div class="producto" data-index="${index}">
-                <img src="${item.imagen || 'imagenes/placeholder.jpg'}" alt="${item.nombre}" class="producto-imagen">
+                <img src="${esc(safeUrl(item.imagen) || 'imagenes/placeholder.jpg')}" alt="${esc(item.nombre)}" class="producto-imagen">
                 <div class="producto-info">
-                    <div class="nombre">${item.nombre}</div>
-                    ${item.variante ? `<div class="variante">📌 ${item.variante}</div>` : ''}
-                    ${item.descripcion ? `<div class="descripcion">${item.descripcion}</div>` : ''}
+                    <div class="nombre">${esc(item.nombre)}</div>
+                    ${item.variante ? `<div class="variante">📌 ${esc(item.variante)}</div>` : ''}
+                    ${item.descripcion ? `<div class="descripcion">${esc(item.descripcion)}</div>` : ''}
                     
                     <div class="producto-precio">
                         ${tieneDescuento ? `<span class="precio-original">$${precioOriginal.toLocaleString('es-CO')}</span>` : ''}
                         <span class="precio-final">$${precioConDescuento.toLocaleString('es-CO')}</span>
-                        ${tieneDescuento ? `<span class="descuento-tag">-${item.descuento}%</span>` : ''}
+                        ${tieneDescuento ? `<span class="descuento-tag">-${num(item.descuento)}%</span>` : ''}
                     </div>
 
                     <div class="producto-acciones">
@@ -90,7 +92,7 @@ function mostrarCarritoConSeleccion() {
                         <label for="check-${index}">Seleccionar</label>
                         
                         <label>Cantidad:</label>
-                        <input type="number" min="1" value="${item.cantidad}" 
+                        <input type="number" min="1" value="${num(item.cantidad)}" 
                                onchange="cambiarCantidad(${index}, this.value)">
                         
                         <button class="btn-eliminar" onclick="eliminarProducto(${index})">❌ Eliminar</button>
@@ -203,7 +205,7 @@ function continuarConCompra() {
 
         productosHTML += `
             <div class="producto-resumen">
-                <span>${item.nombre} ${item.variante ? `(${item.variante})` : ''} × ${item.cantidad}</span>
+                <span>${esc(item.nombre)} ${item.variante ? `(${esc(item.variante)})` : ''} × ${num(item.cantidad)}</span>
                 <span>$${itemSubtotal.toLocaleString('es-CO')}</span>
             </div>
         `;
@@ -277,42 +279,19 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 
 // ============================================================
-// BOT DE TELEGRAM (token y chat ID vienen de config.js)
+// AVISO DE VENTA AL BOT DE TELEGRAM (vía servidor)
+// El navegador NO conoce el token: manda los datos a la función
+// functions/api/notificar-venta.js, que valida y reenvía a Telegram.
 // ============================================================
 
 function sendSaleToBot(sale) {
-    const { TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID } = CONFIG;
-
-    // Si no hay credenciales configuradas, no se intenta enviar
-    if (!TELEGRAM_BOT_TOKEN || !TELEGRAM_CHAT_ID) {
-        console.warn("Telegram no configurado: venta no notificada.");
-        return;
-    }
-
     try {
-        let texto = "🔔 *Nueva venta registrada (web)*\n\n";
-        sale.productos.forEach(p => {
-            texto += `• ${p.nombre} × ${p.cantidad} → $${p.subtotal.toLocaleString('es-CO')}\n`;
-        });
-        texto += `\n💰 Subtotal: $${sale.subtotal.toLocaleString('es-CO')}`;
-        texto += `\n📦 Envío: ${sale.envio === 0 ? 'Gratis' : '$' + sale.envio.toLocaleString('es-CO')}`;
-        texto += `\n✅ Total: $${sale.total.toLocaleString('es-CO')}`;
-        texto += `\n\n🚚 Tipo: ${sale.tipoEntrega === 'recoger' ? 'Retiro en almacén' : 'Envío a domicilio'}`;
-        if (sale.tipoEntrega === 'envio' && sale.direccion) {
-            texto += `\n📍 Dirección: ${sale.direccion}`;
-        }
-        texto += `\n\n🕒 Fecha: ${sale.fecha}`;
-
-        const url = `https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage`;
-        fetch(url, {
+        fetch("/api/notificar-venta", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-                chat_id: TELEGRAM_CHAT_ID,
-                text: texto,
-                parse_mode: "Markdown"
-            })
-        });
+            body: JSON.stringify(sale),
+            keepalive: true // que el aviso salga aunque se abra WhatsApp enseguida
+        }).catch(() => { /* silencioso: el pedido sigue por WhatsApp */ });
     } catch (e) {
         // Silencioso
     }

@@ -1,5 +1,6 @@
 import { supabase } from './supabase_client.js';
 import { CONFIG } from './config.js';
+import { esc, safeUrl, safeId, num } from './seguridad.js';
 
 // Variables globales
 let productos = [];
@@ -76,8 +77,8 @@ function renderizarFiltros() {
     if (!container) return;
 
     container.innerHTML = categorias.map(cat => `
-        <button class="filtro-btn" onclick="filtrarCategoria('${cat.id}')" data-cat="${cat.id}">
-            ${cat.icono || '📦'} ${cat.nombre}
+        <button class="filtro-btn" onclick="filtrarCategoria('${safeId(cat.id)}')" data-cat="${esc(cat.id)}">
+            ${esc(cat.icono || '📦')} ${esc(cat.nombre)}
         </button>
     `).join('');
 }
@@ -118,9 +119,9 @@ function renderizarProductos(filtrados = null) {
         if (prod.stock === 0) {
             stockMsg = '<p class="item-stock bajo">⛔ Agotado</p>';
         } else if (prod.stock < 5) {
-            stockMsg = `<p class="item-stock bajo">⚠️ Solo ${prod.stock} disponibles</p>`;
+            stockMsg = `<p class="item-stock bajo">⚠️ Solo ${num(prod.stock)} disponibles</p>`;
         } else {
-            stockMsg = `<p class="item-stock">✅ ${prod.stock} en stock</p>`;
+            stockMsg = `<p class="item-stock">✅ ${num(prod.stock)} en stock</p>`;
         }
 
         // Precio display
@@ -135,11 +136,11 @@ function renderizarProductos(filtrados = null) {
         // Variantes select
         let variantesHTML = '';
         if (prod.variantes && prod.variantes.length > 0) {
-            const selectId = `variante-${prod.id}`;
+            const selectId = `variante-${safeId(prod.id)}`;
             variantesHTML = `
                 <select class="variantes-select" id="${selectId}">
                     <option value="">Seleccionar opción...</option>
-                    ${prod.variantes.map(v => `<option value="${v}">${v}</option>`).join('')}
+                    ${prod.variantes.map(v => `<option value="${esc(v)}">${esc(v)}</option>`).join('')}
                 </select>
             `;
         }
@@ -147,7 +148,7 @@ function renderizarProductos(filtrados = null) {
         // Botón agregar
         const puedeAgregar = prod.disponible && prod.stock > 0;
         const btnHTML = puedeAgregar
-            ? `<button class="btn-agregar" onclick="agregarAlCarritoDesdeTienda('${prod.id}')">
+            ? `<button class="btn-agregar" onclick="agregarAlCarritoDesdeTienda('${safeId(prod.id)}')">
                  🛒 Agregar al carrito
                </button>`
             : `<button class="btn-agregar" disabled>
@@ -161,14 +162,14 @@ function renderizarProductos(filtrados = null) {
             <div class="item" style="animation-delay: ${delay}s">
                 ${badges}
                 <div class="item-image-wrapper">
-                    ${prod.imagen_url 
-                        ? `<img src="${prod.imagen_url}" alt="${prod.nombre}" loading="lazy">`
+                    ${safeUrl(prod.imagen_url)
+                        ? `<img src="${esc(safeUrl(prod.imagen_url))}" alt="${esc(prod.nombre)}" loading="lazy">`
                         : '<div style="display: flex; align-items: center; justify-content: center; height: 100%; font-size: 3rem;">📦</div>'
                     }
                 </div>
                 <div class="item-content">
-                    <h2>${prod.nombre}</h2>
-                    <p class="item-description">${prod.descripcion || ''}</p>
+                    <h2>${esc(prod.nombre)}</h2>
+                    <p class="item-description">${esc(prod.descripcion || '')}</p>
                     ${precioHTML}
                     ${stockMsg}
                     ${variantesHTML}
