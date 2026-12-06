@@ -40,7 +40,6 @@ const config = {
     WHATSAPP_NUMBER: (process.env.WHATSAPP_NUMBER || '').replace(/\D/g, ''),
     COSTO_ENVIO: numero('COSTO_ENVIO', 0),
     ENVIO_GRATIS_MINIMO: numero('ENVIO_GRATIS_MINIMO', 0),
-    DESCUENTO_GLOBAL: numero('DESCUENTO_GLOBAL', 0),
     TURNSTILE_SITE_KEY: (process.env.TURNSTILE_SITE_KEY || '').trim()
 };
 

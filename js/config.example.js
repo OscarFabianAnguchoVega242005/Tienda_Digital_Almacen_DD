@@ -10,7 +10,6 @@ const CONFIG = {
     WHATSAPP_NUMBER: '57XXXXXXXXXX',
     COSTO_ENVIO: 0,
     ENVIO_GRATIS_MINIMO: 0,
-    DESCUENTO_GLOBAL: 0,
     // Opcional: site key PÚBLICA de Cloudflare Turnstile. Si la defines, define
     // también TURNSTILE_SECRET en Cloudflare Pages (ver README). Vacío = sin Turnstile.
     TURNSTILE_SITE_KEY: ''

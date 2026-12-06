@@ -93,7 +93,6 @@ Variables (Vercel → Settings → Environment Variables, entorno Production):
 | `SUPABASE_ANON_KEY` | Plain | anon key o `sb_publishable_...` (pública). Nunca la secreta |
 | `COSTO_ENVIO` / `ENVIO_GRATIS_MINIMO` | Plain | Envío (lo usan el navegador y el servidor) |
 | `WHATSAPP_NUMBER` | Plain | Número con indicativo, solo dígitos |
-| `DESCUENTO_GLOBAL` | Plain | Opcional |
 | `TURNSTILE_SITE_KEY` / `TURNSTILE_SECRET` | Plain / Sensitive | Opcional (Cloudflare Turnstile) |
 
 Tras cambiar una variable hay que volver a desplegar (Deployments → Redeploy).
