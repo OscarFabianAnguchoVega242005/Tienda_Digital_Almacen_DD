@@ -74,3 +74,26 @@ los eventos se enlazan con `addEventListener` y delegación por `data-action`.
 `admin.html` todavía tiene unos 190 manejadores inline y un `<script>` inline,
 así que su regla en `_headers` quita la CSP global y pone una con
 `'unsafe-inline'`. Queda pendiente migrarlo igual que las demás páginas.
+
+## Despliegue en Vercel
+
+El repo también se despliega en Vercel directamente desde GitHub:
+
+- `api/notificar-venta.js` es la función de Vercel; reutiliza la lógica de `functions/api/notificar-venta.js`.
+- `scripts/build.mjs` copia el sitio a `public/` y genera `public/js/config.js` desde variables de entorno (así `js/config.js` no se sube a GitHub).
+- `vercel.json` define el build y las cabeceras de seguridad (las mismas que `_headers`).
+
+Variables (Vercel → Settings → Environment Variables, entorno Production):
+
+| Nombre | Tipo | Uso |
+|---|---|---|
+| `TELEGRAM_BOT_TOKEN` | Sensitive | Token del bot (solo servidor) |
+| `TELEGRAM_CHAT_ID` | Plain | Chat que recibe los avisos |
+| `SUPABASE_URL` | Plain | `https://<proyecto>.supabase.co` |
+| `SUPABASE_ANON_KEY` | Plain | anon key o `sb_publishable_...` (pública). Nunca la secreta |
+| `COSTO_ENVIO` / `ENVIO_GRATIS_MINIMO` | Plain | Envío (lo usan el navegador y el servidor) |
+| `WHATSAPP_NUMBER` | Plain | Número con indicativo, solo dígitos |
+| `DESCUENTO_GLOBAL` | Plain | Opcional |
+| `TURNSTILE_SITE_KEY` / `TURNSTILE_SECRET` | Plain / Sensitive | Opcional (Cloudflare Turnstile) |
+
+Tras cambiar una variable hay que volver a desplegar (Deployments → Redeploy).

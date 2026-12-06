@@ -1,0 +1,7 @@
+{
+  "name": "tienda-digital-almacen-dd",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=20" },
+  "scripts": { "build": "node scripts/build.mjs" }
+}

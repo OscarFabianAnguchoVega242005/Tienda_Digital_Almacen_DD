@@ -41,3 +41,7 @@ js/config.js
 .DS_Store
 Thumbs.db
 desktop.ini
+
+# Salida del build de Vercel
+public/
+.vercel/
