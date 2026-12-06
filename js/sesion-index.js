@@ -15,7 +15,7 @@
         btn.textContent = '⋯';
         await _supabase.auth.signInWithOAuth({
             provider: 'google',
-            options: { redirectTo: 'https://almacen-don-diego.pages.dev/index.html' }
+            options: { redirectTo: window.location.origin + '/' }
         });
         btn.disabled = false;
     }

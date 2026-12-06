@@ -53,7 +53,7 @@ async function loginWithGoogle() {
         const { data, error } = await supabase.auth.signInWithOAuth({
             provider: 'google',
             options: {
-                redirectTo: 'https://almacen-don-diego.pages.dev/index.html'
+                redirectTo: window.location.origin + '/'
             }
         });
         if (error) return { data: null, error };
