@@ -6,7 +6,7 @@
 //   TELEGRAM_BOT_TOKEN   (Secret)  token del bot
 //   TELEGRAM_CHAT_ID               chat al que se avisa
 //   SUPABASE_URL                   https://<proyecto>.supabase.co
-//   SUPABASE_ANON_KEY              anon key (pública; la misma del HTML)
+//   SUPABASE_ANON_KEY              anon key o sb_publishable_... (pública; la misma del HTML)
 //   COSTO_ENVIO                    costo del envío a domicilio (pesos)
 //   ENVIO_GRATIS_MINIMO            subtotal desde el que el envío es gratis
 //   TURNSTILE_SECRET   (opcional)  si existe, se exige un token de Turnstile válido
@@ -99,13 +99,12 @@ async function turnstileValido(env, token, ip) {
 // ---------- Supabase REST (anon key, la misma pública del sitio) ----------
 async function supabaseGet(env, ruta) {
     const base = String(env.SUPABASE_URL).replace(/\/+$/, '');
-    const r = await fetch(`${base}/rest/v1/${ruta}`, {
-        headers: {
-            apikey: env.SUPABASE_ANON_KEY,
-            authorization: `Bearer ${env.SUPABASE_ANON_KEY}`,
-            accept: 'application/json'
-        }
-    });
+    const key = String(env.SUPABASE_ANON_KEY);
+    const headers = { apikey: key, accept: 'application/json' };
+    // La anon key antigua es un JWT y puede ir también como Bearer; la nueva
+    // sb_publishable_... no es un JWT y solo debe ir en la cabecera apikey.
+    if (key.startsWith('eyJ')) headers.authorization = `Bearer ${key}`;
+    const r = await fetch(`${base}/rest/v1/${ruta}`, { headers });
     if (!r.ok) throw new Error(`Supabase ${r.status} en ${ruta.split('?')[0]}`);
     return r.json();
 }
