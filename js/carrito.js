@@ -64,11 +64,13 @@ function mostrarCarritoConSeleccion() {
     carrito.forEach((item, index) => {
         // El precio YA viene con descuento aplicado desde tienda.js
         // Pero guardamos el original para mostrar tachado
-        const precioConDescuento = item.precio; // Este ya tiene descuento aplicado
-        const precioOriginal = item.precioOriginal || item.precio;
-        const tieneDescuento = item.descuento > 0 && precioOriginal > precioConDescuento;
+        // num(): el carrito vive en localStorage y puede estar manipulado; nunca se
+        // pinta un valor que no sea un número finito.
+        const precioConDescuento = num(item.precio); // Este ya tiene descuento aplicado
+        const precioOriginal = num(item.precioOriginal) || precioConDescuento;
+        const tieneDescuento = num(item.descuento) > 0 && precioOriginal > precioConDescuento;
         
-        const subtotal = precioConDescuento * item.cantidad;
+        const subtotal = precioConDescuento * num(item.cantidad);
         if (seleccionados.has(index)) totalProductos += subtotal;
 
         lista.innerHTML += `
@@ -88,14 +90,14 @@ function mostrarCarritoConSeleccion() {
                     <div class="producto-acciones">
                         <input type="checkbox" class="producto-check" id="check-${index}" 
                                ${seleccionados.has(index) ? "checked" : ""} 
-                               onchange="toggleSeleccion(${index})">
+                               data-action="toggle" data-index="${index}">
                         <label for="check-${index}">Seleccionar</label>
                         
                         <label>Cantidad:</label>
                         <input type="number" min="1" value="${num(item.cantidad)}" 
-                               onchange="cambiarCantidad(${index}, this.value)">
+                               data-action="cantidad" data-index="${index}">
                         
-                        <button class="btn-eliminar" onclick="eliminarProducto(${index})">❌ Eliminar</button>
+                        <button class="btn-eliminar" data-action="eliminar" data-index="${index}">❌ Eliminar</button>
                     </div>
                 </div>
             </div>
@@ -200,7 +202,7 @@ function continuarConCompra() {
 
     seleccionados.forEach(index => {
         const item = carrito[index];
-        const itemSubtotal = item.precio * item.cantidad; // precio ya tiene descuento
+        const itemSubtotal = num(item.precio) * num(item.cantidad); // precio ya tiene descuento
         subtotal += itemSubtotal;
 
         productosHTML += `
@@ -218,6 +220,7 @@ function continuarConCompra() {
     document.getElementById('modal-compra').style.display = 'flex';
     
     actualizarEntrega();
+    prepararTurnstile();
 }
 
 function cerrarModal() {
@@ -260,6 +263,77 @@ function actualizarEntrega() {
     }
 
     totalElem.textContent = '$' + total.toLocaleString('es-CO');
+}
+
+// ============================================================
+// EVENTOS (sin manejadores inline: la CSP prohíbe 'unsafe-inline')
+// ============================================================
+
+document.addEventListener('click', (e) => {
+    const el = e.target.closest('[data-action]');
+    if (el) {
+        const index = parseInt(el.dataset.index, 10);
+        switch (el.dataset.action) {
+            case 'eliminar': eliminarProducto(index); return;
+            case 'vaciar': vaciarCarrito(); return;
+            case 'continuar-compra': continuarConCompra(); return;
+            case 'cerrar-modal': cerrarModal(); return;
+            case 'comprar-whatsapp': enviarWhatsAppFinal(); return;
+        }
+    }
+    // Clic en la tarjeta de entrega (fuera del radio/label) = marcar ese radio
+    const opcion = e.target.closest('.opcion-entrega[data-radio]');
+    if (opcion && !e.target.closest('input, label')) {
+        document.getElementById(opcion.dataset.radio)?.click();
+    }
+});
+
+document.addEventListener('change', (e) => {
+    const el = e.target;
+    if (el.id === 'select-todo') return seleccionarTodo(el);
+    if (el.name === 'tipo-entrega') return actualizarEntrega();
+    const index = parseInt(el.dataset?.index, 10);
+    if (el.dataset?.action === 'toggle') return toggleSeleccion(index);
+    if (el.dataset?.action === 'cantidad') return cambiarCantidad(index, el.value);
+});
+
+// ============================================================
+// CLOUDFLARE TURNSTILE (opcional)
+// Solo se activa si CONFIG.TURNSTILE_SITE_KEY está definido en js/config.js.
+// El token se envía a /api/notificar-venta, que lo verifica si el servidor
+// tiene TURNSTILE_SECRET. El pedido por WhatsApp nunca depende de esto.
+// ============================================================
+
+let turnstileToken = '';
+let turnstileWidgetId = null;
+
+function prepararTurnstile() {
+    const sitekey = CONFIG.TURNSTILE_SITE_KEY;
+    if (!sitekey) return;
+
+    const render = () => {
+        if (!window.turnstile) return;
+        turnstileToken = '';
+        if (turnstileWidgetId !== null) {
+            window.turnstile.reset(turnstileWidgetId);
+            return;
+        }
+        turnstileWidgetId = window.turnstile.render('#turnstile-widget', {
+            sitekey,
+            callback: (t) => { turnstileToken = t; },
+            'expired-callback': () => { turnstileToken = ''; },
+            'error-callback': () => { turnstileToken = ''; }
+        });
+    };
+
+    if (window.turnstile) return render();
+    if (document.getElementById('turnstile-script')) return;
+    const s = document.createElement('script');
+    s.id = 'turnstile-script';
+    s.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+    s.async = true;
+    s.addEventListener('load', render);
+    document.head.appendChild(s);
 }
 
 // Listener dirección
@@ -319,25 +393,28 @@ function enviarWhatsAppFinal() {
 
     seleccionados.forEach(index => {
         const item = carrito[index];
-        const itemSubtotal = item.precio * item.cantidad; // Ya tiene descuento aplicado
+        const itemSubtotal = num(item.precio) * num(item.cantidad); // Ya tiene descuento aplicado
         subtotal += itemSubtotal;
 
         mensaje += `- ${item.nombre}`;
         if (item.variante) mensaje += ` (${item.variante})`;
         mensaje += ` ×${item.cantidad} → $${itemSubtotal.toLocaleString('es-CO')}\n`;
 
-        productosParaRegistro.push({
-            nombre: item.nombre,
-            cantidad: item.cantidad,
-            subtotal: itemSubtotal
-        });
+        // Al servidor solo van ID, cantidad y variante: el precio, el nombre y
+        // los totales los recalcula /api/notificar-venta desde Supabase.
+        if (item.id !== undefined && item.id !== null && item.id !== '') {
+            productosParaRegistro.push({
+                id: String(item.id),
+                cantidad: Math.max(1, Math.round(num(item.cantidad))),
+                variante: item.variante ? String(item.variante) : ''
+            });
+        }
     });
 
     const envioTexto = document.getElementById('envio-valor').textContent;
     const totalTexto = document.getElementById('total-valor').textContent;
     
     const envio = envioTexto.includes('GRATIS') || envioTexto.includes('$0') ? 0 : CONFIG.COSTO_ENVIO;
-    const total = parseInt(totalTexto.replace(/\D/g, '')) || (subtotal + envio);
 
     mensaje += `\n💰 Subtotal: $${subtotal.toLocaleString('es-CO')}`;
     mensaje += `\n📦 Envío: ${envio === 0 ? 'Gratis' : '$' + envio.toLocaleString('es-CO')}`;
@@ -350,18 +427,20 @@ function enviarWhatsAppFinal() {
         mensaje += `\n🚚 Envío a domicilio:\n${direccion}`;
     }
 
-    // Enviar a Telegram
+    // Aviso a Telegram (vía servidor). No se mandan precios ni totales:
+    // el servidor los recalcula desde la base de datos.
     const salePayload = {
         productos: productosParaRegistro,
-        subtotal: subtotal,
-        envio: envio,
-        total: total,
         tipoEntrega: tipo || 'recoger',
         direccion: tipo === 'envio' ? document.getElementById('direccion-entrega').value.trim() : '',
-        fecha: new Date().toLocaleString('es-CO')
+        turnstileToken: turnstileToken || undefined
     };
 
-    sendSaleToBot(salePayload);
+    if (productosParaRegistro.length > 0) sendSaleToBot(salePayload);
+    if (turnstileWidgetId !== null && window.turnstile) {
+        turnstileToken = '';
+        window.turnstile.reset(turnstileWidgetId);
+    }
 
     // Abrir WhatsApp
     window.open(`https://wa.me/${CONFIG.WHATSAPP_NUMBER}?text=${encodeURIComponent(mensaje)}`, "_blank");

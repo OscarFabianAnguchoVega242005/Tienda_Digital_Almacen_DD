@@ -548,6 +548,11 @@
         .item {
             animation: fadeInUp 0.6s ease-out backwards;
         }
+
+        /* Hover del menú de usuario (antes con onmouseover/onmouseout inline) */
+        .perfil-toggle:hover { background: rgba(255,255,255,0.15); }
+        .menu-opcion { background: white; }
+        .menu-opcion:hover { background: #f8fafc; }
     </style>
 </head>
 <body>
@@ -572,21 +577,21 @@
                     <span>Ubicación</span>
                 </a>
                 <div id="loginContainer" style="display: flex; align-items: center; gap: 0.75rem;">
-                    <button onclick="loginWithGoogle()" class="nav-btn" id="loginBtn" style="background: rgba(255,255,255,0.3); border: none; font-family: inherit; font-size: inherit;">
+                    <button data-action="login-google" class="nav-btn" id="loginBtn" style="background: rgba(255,255,255,0.3); border: none; font-family: inherit; font-size: inherit;">
                         <span>🔐</span>
                         <span id="loginText">Iniciar sesión</span>
                     </button>
                     <div id="userProfile" style="display: none; position: relative;">
-                        <div onclick="toggleMenu()" style="display: flex; align-items: center; gap: 0.5rem; cursor: pointer; padding: 0.25rem 0.5rem; border-radius: 8px; transition: background 0.2s;" onmouseover="this.style.background='rgba(255,255,255,0.15)'" onmouseout="this.style.background='transparent'">
+                        <div data-action="toggle-menu" class="perfil-toggle" style="display: flex; align-items: center; gap: 0.5rem; cursor: pointer; padding: 0.25rem 0.5rem; border-radius: 8px; transition: background 0.2s;">
                             <img id="userAvatar" src="" alt="" style="width: 32px; height: 32px; border-radius: 50%; border: 2px solid rgba(255,255,255,0.5);">
                             <span id="userName" style="font-weight: 600;"></span>
                             <span style="font-size: 0.75rem;">▾</span>
                         </div>
                         <div id="userMenu" style="display: none; position: absolute; top: 100%; right: 0; margin-top: 0.5rem; background: white; border-radius: 12px; box-shadow: 0 10px 25px rgba(0,0,0,0.15); min-width: 200px; overflow: hidden; z-index: 1000;">
-                            <div id="menuAdminPanel" style="display: none; padding: 0.75rem 1rem; cursor: pointer; color: var(--primary); font-weight: 600; border-bottom: 1px solid #eee;" onclick="irAlPanel()" onmouseover="this.style.background='#f8fafc'" onmouseout="this.style.background='white'">
+                            <div id="menuAdminPanel" class="menu-opcion" style="display: none; padding: 0.75rem 1rem; cursor: pointer; color: var(--primary); font-weight: 600; border-bottom: 1px solid #eee;" data-action="ir-panel">
                                 📦 Ir al panel admin
                             </div>
-                            <div style="padding: 0.75rem 1rem; cursor: pointer; color: #ef4444;" onclick="cerrarSesion()" onmouseover="this.style.background='#f8fafc'" onmouseout="this.style.background='white'">
+                            <div class="menu-opcion" style="padding: 0.75rem 1rem; cursor: pointer; color: #ef4444;" data-action="cerrar-sesion">
                                 🚪 Cerrar sesión
                             </div>
                         </div>
@@ -621,11 +626,11 @@
 
         <!-- Filtros -->
         <div class="filtros">
-            <button class="filtro-btn active" onclick="filtrarCategoria('todos')">Todos</button>
+            <button class="filtro-btn active" data-action="filtrar" data-cat="todos">Todos</button>
             <div id="filtrosCategorias">
                 <!-- Se llenan dinámicamente -->
             </div>
-            <input type="text" class="search-box" placeholder="🔍 Buscar productos..." onkeyup="buscarProductos(this.value)">
+            <input type="text" class="search-box" id="buscadorProductos" placeholder="🔍 Buscar productos...">
         </div>
 
         <!-- Productos -->
@@ -642,7 +647,7 @@
     </footer>
 
     <!-- Botón de soporte -->
-    <div class="soporte-btn" onclick="abrirModalSoporte()">
+    <div class="soporte-btn" data-action="abrir-soporte">
         <img src="imagenes/operador.jpg" alt="Soporte">
     </div>
 
@@ -651,94 +656,15 @@
         <div class="modal-contenido">
             <div class="modal-header">
                 <h3>¿Tienes preguntas?</h3>
-                <button class="btn-cerrar" onclick="cerrarModalSoporte()">×</button>
+                <button class="btn-cerrar" data-action="cerrar-soporte">×</button>
             </div>
             <p>Escríbenos sobre productos aquí listados o sobre otros que necesites.</p>
             <textarea id="mensajeSoporte" placeholder="Ej: ¿Tienen estufas a gas? ¿Tienen envío al barrio Salitre?"></textarea>
-            <button class="btn-enviar" onclick="enviarWhatsAppSoporte()">Enviar por WhatsApp</button>
+            <button class="btn-enviar" data-action="enviar-soporte">Enviar por WhatsApp</button>
         </div>
     </div>
 
     <script type="module" src="js/tienda.js"></script>
-    <script>
-        const _supabase = window.supabase.createClient(
-            'https://cxbxbazwrngarmnxmbdz.supabase.co',
-            'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImN4YnhiYXp3cm5nYXJtbnhtYmR6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODEzODcwMjQsImV4cCI6MjA5Njk2MzAyNH0.PobtXU3aSr27EOpTCcjN22Y--DiEIf01E3Y8e7SENTQ'
-        );
-
-        let _isAdmin = false;
-
-        window.loginWithGoogle = async function() {
-            const btn = document.getElementById('loginBtn');
-            btn.disabled = true;
-            btn.textContent = '⋯';
-            await _supabase.auth.signInWithOAuth({
-                provider: 'google',
-                options: { redirectTo: 'https://almacen-don-diego.pages.dev/index.html' }
-            });
-            btn.disabled = false;
-        };
-
-        window.toggleMenu = function() {
-            const menu = document.getElementById('userMenu');
-            const profile = document.getElementById('userProfile');
-            if (menu.style.display === 'none') {
-                const rect = profile.getBoundingClientRect();
-                menu.style.position = 'fixed';
-                menu.style.top = (rect.bottom + 8) + 'px';
-                menu.style.right = (window.innerWidth - rect.right) + 'px';
-                menu.style.left = 'auto';
-                menu.style.bottom = 'auto';
-                menu.style.zIndex = '9999';
-                menu.style.display = 'block';
-            } else {
-                menu.style.display = 'none';
-            }
-        };
-
-        window.irAlPanel = function() {
-            window.location.href = 'admin.html';
-        };
-
-        window.cerrarSesion = async function() {
-            await _supabase.auth.signOut();
-            window.location.reload();
-        };
-
-        document.addEventListener('DOMContentLoaded', async () => {
-            const { data: { session } } = await _supabase.auth.getSession();
-            if (session) {
-                const { data: adminRow } = await _supabase
-                    .from('admins')
-                    .select('email')
-                    .eq('email', session.user.email)
-                    .maybeSingle();
-                _isAdmin = !!adminRow;
-
-                document.getElementById('loginBtn').style.display = 'none';
-                const profile = document.getElementById('userProfile');
-                profile.style.display = 'block';
-                const meta = session.user.user_metadata || {};
-                document.getElementById('userAvatar').src =
-                    meta.avatar_url || meta.picture || 'imagenes/icon.jpg';
-                document.getElementById('userName').textContent =
-                    meta.full_name || meta.name || session.user.email;
-
-                if (_isAdmin) {
-                    document.getElementById('menuAdminPanel').style.display = 'block';
-                }
-            }
-
-            document.addEventListener('click', (e) => {
-                const profile = document.getElementById('userProfile');
-                const menu = document.getElementById('userMenu');
-                if (profile.style.display === 'block' && !profile.contains(e.target)) {
-                    menu.style.display = 'none';
-                }
-            });
-            const { data: cfg } = await _supabase.from('configuracion').select('*').eq('clave', 'footer_year').maybeSingle();
-            if (cfg) document.querySelector('footer p').textContent = `© ${cfg.valor} Almacen Don Diego - Todos los derechos reservados`;
-        });
-    </script>
+    <script src="js/sesion-index.js"></script>
 </body>
 </html>

@@ -1,10 +1,27 @@
-# Cabeceras de seguridad para Cloudflare Pages (se aplican a todo el sitio).
+# Cabeceras de seguridad para Cloudflare Pages.
+# Las reglas se aplican en orden; "! Cabecera" quita lo que puso una regla anterior.
+#
+# CSP estricta (sin 'unsafe-inline' en script-src) para la tienda pública:
+# index.html, carrito.html y ubicacion.html no tienen <script> inline ni
+# manejadores onclick=/onchange=; todo está en archivos .js con addEventListener.
+# challenges.cloudflare.com: Cloudflare Turnstile (opcional, ver README).
 /*
   X-Content-Type-Options: nosniff
   X-Frame-Options: DENY
   Referrer-Policy: strict-origin-when-cross-origin
   Permissions-Policy: camera=(), microphone=(), geolocation=()
   Strict-Transport-Security: max-age=31536000; includeSubDomains
+  Content-Security-Policy: default-src 'self'; script-src 'self' https://cdn.jsdelivr.net https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https://cxbxbazwrngarmnxmbdz.supabase.co wss://cxbxbazwrngarmnxmbdz.supabase.co; frame-src https://challenges.cloudflare.com; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'
+
+# Panel admin: todavía usa ~190 manejadores inline (onclick=...) y un <script>
+# inline grande, así que aquí se mantiene 'unsafe-inline' en script-src.
+# Pendiente: migrarlo a delegación con data-action como el resto del sitio.
+/admin.html
+  ! Content-Security-Policy
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https://cxbxbazwrngarmnxmbdz.supabase.co wss://cxbxbazwrngarmnxmbdz.supabase.co; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'
+
+/admin
+  ! Content-Security-Policy
   Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https://cxbxbazwrngarmnxmbdz.supabase.co wss://cxbxbazwrngarmnxmbdz.supabase.co; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'
 
 # Las respuestas de la API no se guardan en caché.

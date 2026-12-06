@@ -69,7 +69,7 @@ function descuentoEfectivo(prod) {
         if (d.tipo === 'categoria') return d.referencia_id === prod.categoria_id;
         return false;
     });
-    return Math.max(prod.descuento || 0, promo ? promo.descuento : 0);
+    return Math.max(num(prod.descuento), promo ? num(promo.descuento) : 0);
 }
 
 function renderizarFiltros() {
@@ -77,7 +77,7 @@ function renderizarFiltros() {
     if (!container) return;
 
     container.innerHTML = categorias.map(cat => `
-        <button class="filtro-btn" onclick="filtrarCategoria('${safeId(cat.id)}')" data-cat="${esc(cat.id)}">
+        <button class="filtro-btn" data-action="filtrar" data-cat="${esc(cat.id)}">
             ${esc(cat.icono || '📦')} ${esc(cat.nombre)}
         </button>
     `).join('');
@@ -111,7 +111,7 @@ function renderizarProductos(filtrados = null) {
         if (!prod.disponible || prod.stock === 0) {
             badges += '<div class="item-badge no-disponible">Agotado</div>';
         } else if (descuento > 0) {
-            badges += `<div class="item-badge descuento">-${descuento}%</div>`;
+            badges += `<div class="item-badge descuento">-${num(descuento)}%</div>`;
         }
 
         // Stock message
@@ -127,11 +127,11 @@ function renderizarProductos(filtrados = null) {
         // Precio display
         const precioHTML = descuento > 0
             ? `<div class="item-precio">
-                <span class="precio-original">$${precioOriginal.toLocaleString('es-CO')}</span>
-                $${precioFinal.toLocaleString('es-CO')}
-                <span class="descuento-tag">(-${descuento}%)</span>
+                <span class="precio-original">$${num(precioOriginal).toLocaleString('es-CO')}</span>
+                $${num(precioFinal).toLocaleString('es-CO')}
+                <span class="descuento-tag">(-${num(descuento)}%)</span>
                </div>`
-            : `<div class="item-precio">$${precioFinal.toLocaleString('es-CO')}</div>`;
+            : `<div class="item-precio">$${num(precioFinal).toLocaleString('es-CO')}</div>`;
 
         // Variantes select
         let variantesHTML = '';
@@ -148,7 +148,7 @@ function renderizarProductos(filtrados = null) {
         // Botón agregar
         const puedeAgregar = prod.disponible && prod.stock > 0;
         const btnHTML = puedeAgregar
-            ? `<button class="btn-agregar" onclick="agregarAlCarritoDesdeTienda('${safeId(prod.id)}')">
+            ? `<button class="btn-agregar" data-action="agregar" data-id="${esc(prod.id)}">
                  🛒 Agregar al carrito
                </button>`
             : `<button class="btn-agregar" disabled>
@@ -225,7 +225,7 @@ function buscarProductos(termino) {
 // ==================== CARRITO ====================
 
 function agregarAlCarritoDesdeTienda(productoId) {
-    const producto = productos.find(p => p.id === productoId);
+    const producto = productos.find(p => String(p.id) === String(productoId));
     if (!producto) return;
 
     if (producto.stock <= 0) {
@@ -234,7 +234,7 @@ function agregarAlCarritoDesdeTienda(productoId) {
     }
 
     // Obtener variante seleccionada
-    const selectVariante = document.getElementById(`variante-${productoId}`);
+    const selectVariante = document.getElementById(`variante-${safeId(productoId)}`);
     const variante = selectVariante ? selectVariante.value : '';
 
     // APLICAR DESCUENTO EFECTIVO
@@ -356,6 +356,26 @@ document.addEventListener('click', (e) => {
     if (e.target === modal) {
         cerrarModalSoporte();
     }
+});
+
+// ==================== EVENTOS (sin manejadores inline) ====================
+// Los botones llevan data-action en vez de onclick= para que la CSP pueda
+// prohibir 'unsafe-inline' en script-src.
+
+document.addEventListener('click', (e) => {
+    const el = e.target.closest('[data-action]');
+    if (!el) return;
+    switch (el.dataset.action) {
+        case 'filtrar': filtrarCategoria(el.dataset.cat || 'todos'); break;
+        case 'agregar': agregarAlCarritoDesdeTienda(el.dataset.id); break;
+        case 'abrir-soporte': abrirModalSoporte(); break;
+        case 'cerrar-soporte': cerrarModalSoporte(); break;
+        case 'enviar-soporte': enviarWhatsAppSoporte(); break;
+    }
+});
+
+document.getElementById('buscadorProductos')?.addEventListener('input', (e) => {
+    buscarProductos(e.target.value);
 });
 
 // ==================== EXPORTS GLOBALES ====================

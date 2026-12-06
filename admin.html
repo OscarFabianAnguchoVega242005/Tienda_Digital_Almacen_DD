@@ -649,6 +649,8 @@
         }
         // IDs usados dentro de onclick="fn('...')": solo caracteres de UUID/número.
         function safeId(v) { return String(v ?? '').replace(/[^A-Za-z0-9_-]/g, ''); }
+        // Número finito o 0: un precio/stock manipulado en la BD no puede inyectar HTML.
+        function num(v) { const n = Number(v); return Number.isFinite(n) ? n : 0; }
 
         // ============================================================
         // VARIABLES GLOBALES
@@ -884,7 +886,7 @@
             const d = descuentoEfectivo(prod);
             if (d <= 0) return '';
             const finalP = precioFinalDescuento(prod);
-            return `<br><small style="color:var(--accent);">-${d}% <del style="color:var(--text-gray);font-size:0.85em;">$${prod.precio.toLocaleString('es-CO')}</del> → <strong>$${finalP.toLocaleString('es-CO')}</strong></small>`;
+            return `<br><small style="color:var(--accent);">-${num(d)}% <del style="color:var(--text-gray);font-size:0.85em;">$${num(prod.precio).toLocaleString('es-CO')}</del> → <strong>$${num(finalP).toLocaleString('es-CO')}</strong></small>`;
         }
 
         // ============================================================
@@ -908,14 +910,14 @@
                 let estadoClass = 'badge-success', estadoText = 'Disponible';
                 if (!prod.disponible) { estadoClass = 'badge-danger'; estadoText = 'No disponible'; }
                 else if (prod.stock === 0) { estadoClass = 'badge-warning'; estadoText = 'Sin stock'; }
-                else if (prod.stock < 5) { estadoClass = 'badge-warning'; estadoText = `Bajo (${prod.stock})`; }
+                else if (prod.stock < 5) { estadoClass = 'badge-warning'; estadoText = `Bajo (${num(prod.stock)})`; }
 
                 return `
                     <tr>
                         <td>${safeUrl(prod.imagen_url) ? `<img src="${esc(safeUrl(prod.imagen_url))}" class="product-img">` : '<div style="width:60px;height:60px;background:#f3f4f6;border-radius:8px;display:flex;align-items:center;justify-content:center;">📦</div>'}</td>
                         <td><strong>${esc(prod.nombre)}</strong>${renderDescuentoProducto(prod)}</td>
                         <td>${esc(cat.icono)} ${esc(cat.nombre)}</td>
-                        <td>$${precioFinalDescuento(prod).toLocaleString('es-CO')}</td>
+                        <td>$${num(precioFinalDescuento(prod)).toLocaleString('es-CO')}</td>
                         <td>${esc(prod.stock)}</td>
                         <td style="max-width:200px;font-size:0.85rem;color:var(--text-gray);">${esc((prod.descripcion || '').substring(0, 80))}${(prod.descripcion || '').length > 80 ? '...' : ''}</td>
                         <td><span class="badge ${estadoClass}">${estadoText}</span></td>
@@ -1188,7 +1190,7 @@
                 const prods = (ped.productos || []).map(p => `${esc(p.nombre)} x${esc(p.cantidad)}`).join(', ');
                 return `
                     <tr>
-                        <td>${fecha}</td>
+                        <td>${esc(fecha)}</td>
                         <td>${esc(ped.cliente_nombre || 'Sin nombre')}</td>
                         <td style="max-width:200px;font-size:0.875rem;">${prods}</td>
                         <td>$${Number(ped.total || 0).toLocaleString('es-CO')}</td>
@@ -1271,9 +1273,9 @@
                     <strong>📦 Vista previa</strong><br><br>
                     Producto: <b>${esc(prod.nombre)}</b><br>
                     ${prod.descripcion ? `Descripción: ${esc(prod.descripcion.substring(0, 100))}${prod.descripcion.length > 100 ? '...' : ''}<br>` : ''}
-                    Precio original: <del>$${prod.precio.toLocaleString('es-CO')}</del><br>
-                    Descuento: <b style="color:var(--accent);">-${desc}%</b><br>
-                    Precio final: <b style="color:var(--accent);font-size:1.2rem;">$${finalP.toLocaleString('es-CO')}</b>
+                    Precio original: <del>$${num(prod.precio).toLocaleString('es-CO')}</del><br>
+                    Descuento: <b style="color:var(--accent);">-${num(desc)}%</b><br>
+                    Precio final: <b style="color:var(--accent);font-size:1.2rem;">$${num(finalP).toLocaleString('es-CO')}</b>
                 `;
             } else {
                 const prods = productos.filter(p => p.categoria_id === refId && p.disponible);
@@ -1283,7 +1285,7 @@
                     preview.innerHTML = `<strong>📋 Vista previa - ${prods.length} producto(s)</strong><br><br>` +
                         prods.map(p => {
                             const finalP = p.precio - Math.round(p.precio * desc / 100);
-                            return `• ${esc(p.nombre)}: <del>$${p.precio.toLocaleString('es-CO')}</del> → <b style="color:var(--accent);">$${finalP.toLocaleString('es-CO')}</b> (-${desc}%)`;
+                            return `• ${esc(p.nombre)}: <del>$${num(p.precio).toLocaleString('es-CO')}</del> → <b style="color:var(--accent);">$${num(finalP).toLocaleString('es-CO')}</b> (-${num(desc)}%)`;
                         }).join('<br>');
                 }
             }
@@ -1305,7 +1307,7 @@
                         ? (prod?.nombre || 'Producto eliminado')
                         : (categorias.find(c => c.id === d.referencia_id)?.nombre || 'Categoría eliminada');
                     const descripcion = prod?.descripcion ? prod.descripcion.substring(0, 60) : '';
-                    const vence = d.fecha_fin ? `<br><small>⏳ Vence: ${new Date(d.fecha_fin).toLocaleDateString('es-CO')}</small>` : '<br><small>♾️ Sin fecha</small>';
+                    const vence = d.fecha_fin ? `<br><small>⏳ Vence: ${esc(new Date(d.fecha_fin).toLocaleDateString('es-CO'))}</small>` : '<br><small>♾️ Sin fecha</small>';
                     return `
                         <div style="display:flex;justify-content:space-between;align-items:center;padding:0.75rem;background:white;border-radius:8px;margin-bottom:0.5rem;border:1px solid var(--border);">
                             <div>
@@ -1314,7 +1316,7 @@
                                 ${descripcion ? `<br><small style="color:var(--text-gray);">${esc(descripcion)}${prod.descripcion.length > 60 ? '...' : ''}</small>` : ''}
                                 ${vence}
                             </div>
-                            <button class="btn-action btn-delete" onclick="deleteDescuento('${d.id}')">🗑️</button>
+                            <button class="btn-action btn-delete" onclick="deleteDescuento('${safeId(d.id)}')">🗑️</button>
                         </div>
                     `;
                 }).join('')}

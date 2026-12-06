@@ -684,10 +684,10 @@
 
             <div class="carrito-header">
                 <label>
-                    <input type="checkbox" id="select-todo" onchange="seleccionarTodo(this)">
+                    <input type="checkbox" id="select-todo">
                     Seleccionar todo
                 </label>
-                <button class="btn-vaciar" onclick="vaciarCarrito()">🗑️ Vaciar carrito</button>
+                <button class="btn-vaciar" data-action="vaciar">🗑️ Vaciar carrito</button>
             </div>
 
             <div id="lista-carrito">
@@ -698,7 +698,7 @@
                 <span style="color:gray;">Selecciona productos para ver el total</span>
             </div>
 
-            <button class="btn-whatsapp" onclick="continuarConCompra()">
+            <button class="btn-whatsapp" data-action="continuar-compra">
                 Continuar con la compra
             </button>
         </div>
@@ -713,7 +713,7 @@
         <div class="modal-content">
             <div class="modal-header">
                 <h3>📦 Revisa tu pedido</h3>
-                <button class="btn-cerrar-modal" onclick="cerrarModal()">×</button>
+                <button class="btn-cerrar-modal" data-action="cerrar-modal">×</button>
             </div>
 
             <div id="modal-contenido">
@@ -737,16 +737,16 @@
 
                 <h4 style="font-weight: 600; color: #1f2937; margin-bottom: 1rem;">¿Cómo recibirás tu pedido?</h4>
                 
-                <div class="opcion-entrega" onclick="document.getElementById('entrega-recoger').click()">
-                    <input type="radio" id="entrega-recoger" name="tipo-entrega" value="recoger" onchange="actualizarEntrega()">
+                <div class="opcion-entrega" data-radio="entrega-recoger">
+                    <input type="radio" id="entrega-recoger" name="tipo-entrega" value="recoger">
                     <label for="entrega-recoger">
                         <strong>📍 Recoger en almacén</strong>
                         <small>Cra. 18 Este #36-19, Villavicencio</small>
                     </label>
                 </div>
 
-                <div class="opcion-entrega" onclick="document.getElementById('entrega-envio').click()">
-                    <input type="radio" id="entrega-envio" name="tipo-entrega" value="envio" onchange="actualizarEntrega()" checked>
+                <div class="opcion-entrega" data-radio="entrega-envio">
+                    <input type="radio" id="entrega-envio" name="tipo-entrega" value="envio" checked>
                     <label for="entrega-envio">
                         <strong>🚚 Envío a domicilio</strong>
                         <small>$20.000 • Entrega en 1-2 días</small>
@@ -758,7 +758,10 @@
                     <textarea id="direccion-entrega" rows="3" placeholder="Ej: Calle 123 #45-67, Barrio XYZ, Villavicencio"></textarea>
                 </div>
 
-                <button id="btn-comprar-whatsapp" onclick="enviarWhatsAppFinal()" disabled>
+                <!-- Cloudflare Turnstile (opcional): solo se usa si CONFIG.TURNSTILE_SITE_KEY está definido -->
+                <div id="turnstile-widget"></div>
+
+                <button id="btn-comprar-whatsapp" data-action="comprar-whatsapp" disabled>
                     Comprar por WhatsApp
                 </button>
             </div>
@@ -768,15 +771,6 @@
     <!-- Scripts -->
     <script type="module" src="js/config.js"></script>
     <script type="module" src="js/carrito.js"></script>
-    <script>
-        (async () => {
-            const _supabase = window.supabase.createClient(
-                'https://cxbxbazwrngarmnxmbdz.supabase.co',
-                'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImN4YnhiYXp3cm5nYXJtbnhtYmR6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODEzODcwMjQsImV4cCI6MjA5Njk2MzAyNH0.PobtXU3aSr27EOpTCcjN22Y--DiEIf01E3Y8e7SENTQ'
-            );
-            const { data } = await _supabase.from('configuracion').select('*').eq('clave', 'footer_year').maybeSingle();
-            if (data) document.querySelector('footer p').textContent = `© ${data.valor} Almacen Don Diego - Todos los derechos reservados`;
-        })();
-    </script>
+    <script src="js/pie-pagina.js"></script>
 </body>
 </html>
