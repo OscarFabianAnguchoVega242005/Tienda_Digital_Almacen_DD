@@ -1,6 +1,43 @@
+# Dependencias
 node_modules/
+
+# Variables de entorno y secretos (el token de Telegram va en Cloudflare, nunca aquí)
 .env
-.env.local
+.env.*
+!.env.example
+.dev.vars
+.dev.vars.*
+*.pem
+*.key
+*.p12
+*.pfx
+credentials*.json
+service-account*.json
+*secret*
+!**/*secret*.example*
+
+# Configuración local con claves (usar js/config.example.js como plantilla)
 js/config.js
-# Nunca subir SQL (las politicas se aplican directo en Supabase)
+
+# Nunca subir SQL ni volcados de la base de datos (las políticas se aplican directo en Supabase)
 *.sql
+*.sql.gz
+*.dump
+*.backup
+*.bak
+*.sqlite
+*.sqlite3
+*.db
+*.csv
+
+# Cloudflare / Wrangler
+.wrangler/
+
+# Respaldos, registros y archivos del sistema
+*.log
+*.zip
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini
